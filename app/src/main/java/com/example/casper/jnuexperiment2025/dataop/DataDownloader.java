@@ -15,7 +15,7 @@ public class DataDownloader {
 
     // 修改为静态方法，以便直接调用
     public static String getJsonContent() {
-        String urlString = "https://file.notion.so/f/f/3500cdb4-2af2-4803-b797-b49933980410/8332c677-d2bd-461f-97da-5a84839038f4/shop.json?table=block&id=143148a1-26c1-8090-acdf-d425c3687691&spaceId=3500cdb4-2af2-4803-b797-b49933980410&expirationTimestamp=1765108800000&signature=2lXXDKzR1Y4HNqglezlnoEZkryM-YnZ7NzNo2WkQBLQ&downloadName=shop.json";
+        String urlString = "https://file.notion.so/f/f/3500cdb4-2af2-4803-b797-b49933980410/8332c677-d2bd-461f-97da-5a84839038f4/shop.json?table=block&id=143148a1-26c1-8090-acdf-d425c3687691&spaceId=3500cdb4-2af2-4803-b797-b49933980410&expirationTimestamp=1765699200000&signature=__lmpzfG1Fujc_-3Iw2H_GmIapiQqrosdewX_fSgwDY&downloadName=shop.json";
         try {
             URL url = new URL(urlString);
             HttpURLConnection connection = (HttpURLConnection) url.openConnection();

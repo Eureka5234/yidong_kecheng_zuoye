@@ -30,18 +30,13 @@ public class TencentMapFragment extends Fragment {
 
     private TextureMapView mapView;
     private TencentMap tencentMap;
+    private DownloadShopTask downloadTask;
 
     public TencentMapFragment() {
-        // Required empty public constructor
     }
 
     public static TencentMapFragment newInstance() {
         return new TencentMapFragment();
-    }
-
-    @Override
-    public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
     }
 
     @Override
@@ -52,26 +47,23 @@ public class TencentMapFragment extends Fragment {
         tencentMap = mapView.getMap();
         tencentMap.getUiSettings().setZoomControlsEnabled(true);
 
-        // 设置默认中心点
         LatLng centerPoint = new LatLng(22.249942, 113.534341);
         CameraUpdate cameraSigma = CameraUpdateFactory.newCameraPosition(new CameraPosition(
                 centerPoint,
-                14,  // 稍微缩小一点，以便看到更多商店
+                14,
                 0f,
                 0f));
         tencentMap.moveCamera(cameraSigma);
 
-        // 添加默认的暨南大学标记
         addJnuMarker(centerPoint);
 
-        // 使用AsyncTask下载并显示商店数据
-        new DownloadShopTask().execute();
+        downloadTask = new DownloadShopTask();
+        downloadTask.execute();
 
         return rootView;
     }
 
     private void addJnuMarker(LatLng position) {
-        // 缩放图标
         Bitmap smallIcon = resizeBitmap(R.drawable.jnu_logo, 96, 96);
         MarkerOptions markerOptions = new MarkerOptions(position)
                 .title("暨南大学珠海校区")
@@ -86,35 +78,35 @@ public class TencentMapFragment extends Fragment {
         Marker marker = tencentMap.addMarker(markerOptions);
         marker.setClickable(true);
 
-        // 设置标记点击监听器
-        tencentMap.setOnMarkerClickListener(new TencentMap.OnMarkerClickListener() {
-            @Override
-            public boolean onMarkerClick(Marker marker) {
-                Toast.makeText(requireActivity(), marker.getTitle(), Toast.LENGTH_SHORT).show();
-                return true;
+        tencentMap.setOnMarkerClickListener(marker1 -> {
+            if (isAdded() && getActivity() != null) {
+                Toast.makeText(getActivity(), marker1.getTitle(), Toast.LENGTH_SHORT).show();
             }
+            return true;
         });
     }
 
     private void addShopMarkers(List<Shop> shops) {
-        if (shops == null || shops.isEmpty()) {
-            Toast.makeText(requireActivity(), "没有找到商店数据", Toast.LENGTH_SHORT).show();
+        // 关键修复：检查Fragment状态
+        if (!isAdded() || getActivity() == null || getActivity().isFinishing()) {
             return;
         }
 
-        // 为每个商店添加标记
+        if (shops == null || shops.isEmpty()) {
+            Toast.makeText(getActivity(), "没有找到商店数据", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         for (Shop shop : shops) {
             LatLng shopLocation = new LatLng(shop.getLatitude(), shop.getLongitude());
-
             MarkerOptions markerOptions = new MarkerOptions(shopLocation)
                     .title(shop.getName())
                     .snippet(shop.getMemo())
                     .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_BLUE));
-
             tencentMap.addMarker(markerOptions);
         }
 
-        Toast.makeText(requireActivity(), "已加载 " + shops.size() + " 个商店位置", Toast.LENGTH_SHORT).show();
+        Toast.makeText(getActivity(), "已加载 " + shops.size() + " 个商店位置", Toast.LENGTH_SHORT).show();
     }
 
     private Bitmap resizeBitmap(int resourceId, int width, int height) {
@@ -127,20 +119,28 @@ public class TencentMapFragment extends Fragment {
         return scaledBitmap;
     }
 
-    // AsyncTask用于后台下载数据
     private class DownloadShopTask extends AsyncTask<Void, Void, List<Shop>> {
-
         @Override
         protected List<Shop> doInBackground(Void... voids) {
-            // 在后台线程中下载和解析数据
             return DataDownloader.parseShopListWithJSONObject();
         }
 
         @Override
         protected void onPostExecute(List<Shop> shops) {
-            // 回到UI线程，在地图上添加标记
-            addShopMarkers(shops);
+            // 关键修复：检查Fragment状态后再更新UI
+            if (isAdded() && getActivity() != null && !getActivity().isFinishing()) {
+                addShopMarkers(shops);
+            }
         }
+    }
+
+    @Override
+    public void onDestroyView() {
+        // 取消后台任务，防止内存泄漏
+        if (downloadTask != null && !downloadTask.isCancelled()) {
+            downloadTask.cancel(true);
+        }
+        super.onDestroyView();
     }
 
     @Override

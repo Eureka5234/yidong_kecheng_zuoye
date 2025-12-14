@@ -59,6 +59,9 @@ public class Hello01187Activity extends AppCompatActivity {
                         case 3: // 新增时钟Tab
                             tab.setText("时钟");
                             break;
+                        case 4:
+                            tab.setText("游戏");
+                            break;
                     }
                 }
         ).attach();
